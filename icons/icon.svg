@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Fil et Maille">
+  <rect width="512" height="512" rx="112" fill="#C86D51"/>
+  <circle cx="256" cy="276" r="142" fill="none" stroke="#FAF8F5" stroke-width="30"/>
+  <path d="M150 230c72 54 140 54 212 0M142 300c76 58 152 58 228 0M176 176c54 76 106 124 160 196M336 176c-54 76-106 124-160 196" fill="none" stroke="#FAF8F5" stroke-width="22" stroke-linecap="round"/>
+  <path d="M132 384L392 124M380 384L120 124" stroke="#3D3B38" stroke-width="18" stroke-linecap="round"/>
+  <circle cx="404" cy="112" r="24" fill="#FAF8F5"/>
+  <circle cx="108" cy="112" r="24" fill="#FAF8F5"/>
+</svg>

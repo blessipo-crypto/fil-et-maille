@@ -1,0 +1,20 @@
+{
+  "background_color": "#F2DDD3",
+  "description": "Encyclopédie de points tricot et crochet, patrons, YouTube FR, Ravelry FR et outils d’atelier.",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "any",
+      "src": "icons/icon.svg",
+      "type": "image/svg+xml"
+    }
+  ],
+  "id": "./",
+  "lang": "fr",
+  "name": "Fil & Maille — Hub Tricot & Crochet",
+  "scope": "./",
+  "short_name": "Fil & Maille",
+  "start_url": "./",
+  "theme_color": "#C86D51"
+}
