@@ -1016,7 +1016,7 @@
 
                         <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-charbon-700">
                             <span><i class="fa-solid fa-ruler-combined text-sauge-600 mr-1"></i>Changez la taille (XS à XXXL) pour actualiser automatiquement les cotes en cm et le nombre de mailles sur chaque pièce.</span>
-                            <button type="button" onclick="stopArPatternCamera()" class="text-red-700 hover:underline font-semibold">Couper caméra AR</button>
+                            <button type="button" onclick="stopArPatternCamera(true)" class="text-red-700 hover:underline font-semibold">Couper caméra AR</button>
                         </div>
                     </div>
                 </div>
@@ -4523,7 +4523,7 @@
         }
 
         let mfCachedVoices = [];
-        let mfSelectedVoiceName = localStorage.getItem('fil_et_maille_mf_voice') || '';
+        let mfSelectedVoiceName = ''; try { mfSelectedVoiceName = localStorage.getItem('fil_et_maille_mf_voice') || ''; } catch (e) {}
         let mfSpeechSessionId = 0;
 
         function scoreFrenchVoiceSmoothness(v) {
@@ -5146,6 +5146,7 @@
          */
         let arPatternMediaPart = null;
         let arPatternCameraStream = null;
+        let arCameraRequestSeq = 0;
         let arLoadedFileMeta = null;
         let arVisualViewMode = 'planche'; // 'planche' | 'flow' | 'camera'
         let arSelectedSize = 'M';
@@ -5266,7 +5267,8 @@
                     resolve({ mimeType: 'image/jpeg', data: outUrl.split(',')[1] || '' });
                 };
                 img.onerror = () => {
-                    resolve({ mimeType: 'image/jpeg', data: String(dataUrl || '').split(',')[1] || '' });
+                    const mime = (String(dataUrl || '').match(/^data:([^;,]+)/) || [])[1] || 'image/jpeg';
+                    resolve({ mimeType: mime, data: String(dataUrl || '').split(',')[1] || '' });
                 };
                 img.src = dataUrl;
             });
@@ -5297,6 +5299,15 @@
             if (!file) return;
             const badge = document.getElementById('arPatternSourceBadge');
             const textArea = document.getElementById('arPatternRawText');
+            const lowerNameEarly = file.name.toLowerCase();
+            const isSupported = file.type.startsWith('text/') || file.type.startsWith('image/') || file.type === 'application/pdf'
+                || /\.(txt|md|csv|pdf|png|jpe?g|webp|gif|bmp|avif)$/i.test(lowerNameEarly);
+            if (!isSupported) {
+                setArDecoderStatus(`Format non pris en charge : ${file.name}. Importez une photo (JPG/PNG), un PDF ou un fichier texte (.txt/.md).`, 'Format refusé', true);
+                showToast('Format non pris en charge : photo, PDF ou texte uniquement.');
+                event.target.value = '';
+                return;
+            }
             arPatternMediaPart = null;
             arLoadedFileMeta = { name: file.name, sizeKb: Math.max(1, Math.round(file.size / 1024)), type: file.type };
 
@@ -5311,9 +5322,10 @@
                     const txt = String(e.target.result || '');
                     if (textArea) textArea.value = txt.slice(0, 8000);
                     if (badge) badge.textContent = `Texte : ${file.name}`;
-                    setArDecoderStatus(`Fichier texte chargé : ${file.name} (${arLoadedFileMeta.sizeKb} Ko, ${txt.length} caractères).`, 'Texte prêt');
+                    setArDecoderStatus(`Fichier texte chargé : ${file.name} (${arLoadedFileMeta.sizeKb} Ko, ${txt.length} caractères${txt.length > 8000 ? ', seuls les 8 000 premiers sont gardés' : ''}).`, 'Texte prêt');
                     showToast(`Fichier texte « ${file.name} » chargé`);
                 };
+                reader.onerror = () => setArDecoderStatus(`Impossible de lire le fichier texte : ${file.name}.`, 'Lecture impossible', true);
                 reader.readAsText(file, 'utf-8');
                 event.target.value = '';
                 return;
@@ -5325,6 +5337,7 @@
             }
 
             const reader = new FileReader();
+            reader.onerror = () => setArDecoderStatus(`Impossible de lire le fichier : ${file.name}.`, 'Lecture impossible', true);
             reader.onload = async (e) => {
                 const dataUrl = String(e.target.result || '');
                 if (isPdf) {
@@ -5332,7 +5345,7 @@
                     if (b64) {
                         arPatternMediaPart = { inlineData: { mimeType: 'application/pdf', data: b64 } };
                         if (badge) badge.textContent = `PDF : ${file.name}`;
-                        setArDecoderStatus(`Nouveau PDF chargé : ${file.name} (${arLoadedFileMeta.sizeKb} Ko) — cliquez sur « Décoder en schéma & AR » pour actualiser le visuel.`, 'PDF prêt');
+                        setArDecoderStatus(`Nouveau PDF chargé : ${file.name} (${arLoadedFileMeta.sizeKb} Ko)${file.size > 12 * 1024 * 1024 ? ' — PDF volumineux, risque de dépassement de limite API' : ''} — cliquez sur « Décoder en schéma & AR » pour actualiser le visuel.`, 'PDF prêt', file.size > 12 * 1024 * 1024);
                         showToast(`PDF « ${file.name} » chargé`);
                     }
                 } else {
@@ -5396,20 +5409,22 @@
             const heightMatch = t.match(/(?:hauteur|longueur\s*totale)[^\d]{0,18}(\d{2,3}(?:[.,]\d+)?)\s*cm/i);
             const sleeveMatch = t.match(/manche[^\d]{0,18}(\d{2,3}(?:[.,]\d+)?)\s*cm/i);
             const armholeMatch = t.match(/emmanchure[^\d]{0,18}(\d{1,2}(?:[.,]\d+)?)\s*cm/i);
-            const gaugeMatch = t.match(/(\d{1,2}(?:[.,]\d+)?)\s*m(?:ailles)?\.?\s*(?:en\s*largeur)?[^\d]{0,12}(?:\/|aux?|=)\s*10\s*cm/i);
-            const needleMatch = t.match(/n[°o]?\s*(\d+(?:[.,]\d+)?)|\b(\d+(?:[.,]\d+)?)\s*mm\b/i);
+            const gaugeMatch = t.match(/(\d{1,2}(?:[.,]\d+)?)\s*(?:mailles?|m\.)[^\n]{0,40}?10\s*cm/i);
+            const rowsMatch = t.match(/(\d{1,2}(?:[.,]\d+)?)\s*rangs?[^\n]{0,30}?10\s*cm/i);
+            const needleMatch = t.match(/(?:aiguilles?\s*(?:n[°o]\s*)?|crochet\s*(?:n[°o]\s*)?|n[°o]\s*)(\d+(?:[.,]\d+)?)(?:\s*mm)?|\b(\d+(?:[.,]\d+)?)\s*mm\b/i);
 
             const sizes = [];
             for (const sz of ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL']) {
-                if (new RegExp(`\\b${sz}\\b`, 'i').test(combined)) sizes.push(sz);
+                const standaloneUpper = new RegExp(`(?<![A-Za-zÀ-ÿ])${sz}(?![A-Za-zÀ-ÿ])`).test(combined);
+                const afterTaille = new RegExp(`tailles?[^\n]{0,30}?(?<![A-Za-zÀ-ÿ])${sz}(?![A-Za-zÀ-ÿ])`, 'i').test(combined);
+                if (standaloneUpper || afterTaille) sizes.push(sz);
             }
 
             const yarnsAndNeedles = [];
             if (/drops\s*lima/i.test(combined)) yarnsAndNeedles.push('DROPS Lima');
             if (/drops\s*saga/i.test(combined)) yarnsAndNeedles.push('DROPS Saga');
             if (/kid-?silk/i.test(combined)) yarnsAndNeedles.push('DROPS Kid-Silk');
-            if (/5[.,]5/.test(combined)) yarnsAndNeedles.push('Aig. 5,5');
-            if (/\b4\b|4[.,]0/.test(combined)) yarnsAndNeedles.push('Aig. 4');
+            if (needleMatch) yarnsAndNeedles.push('Aig. ' + (needleMatch[1] || needleMatch[2]));
 
             const seams = [];
             if (/épaule|epaule/i.test(combined)) seams.push('Épaules');
@@ -5438,7 +5453,9 @@
                 if (collarInfo.has_collar) piecesCoupe.push('Col');
             }
 
-            const lines = t.split(/\r?\n/).map(l => l.trim()).filter(Boolean).slice(0, 4);
+            const allLines = t.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+            const lines = allLines.slice(0, 4);
+            const actionLines = allLines.slice(1).filter(l => l.length > 12 && /(monter|tricoter|coudre|assembl|relever|augmenter|diminuer|rabattre|couper|fermer|reprendre|thermocoller|piquer)/i.test(l)).slice(0, 4);
             let cleanTitle = 'Patron Décodé';
             if (lines[0] && !/^document importé\s*:/i.test(lines[0])) {
                 cleanTitle = lines[0].replace(/\s*[|_]\s*Modèles tricot.*$/i, '').slice(0, 56);
@@ -5453,7 +5470,9 @@
                 if (cleanTitle) cleanTitle = cleanTitle.charAt(0).toUpperCase() + cleanTitle.slice(1);
             }
 
-            const steps = lines.length && !/^document importé\s*:/i.test(lines[0])
+            const steps = actionLines.length >= 2
+                ? actionLines
+                : (lines.length && !/^document importé\s*:/i.test(lines[0])
                 ? lines
                 : (isSewingBoard
                     ? [
@@ -5475,9 +5494,10 @@
                             'Monter les mailles de base et réaliser la bordure',
                             'Monter le corps jusqu’à la hauteur d’emmanchure',
                             collarInfo.has_collar ? 'Façonner les diminutions, monter les manches et le col' : 'Façonner les diminutions et monter les manches (sans col)'
-                        ]);
+                        ]));
 
-            const needleVal = needleMatch ? parseFloat((needleMatch[1] || needleMatch[2]).replace(',', '.')) : (isKnittingPattern ? 5.5 : 4.5);
+            const needleRaw = needleMatch ? parseFloat((needleMatch[1] || needleMatch[2]).replace(',', '.')) : NaN;
+            const needleVal = (needleRaw >= 2 && needleRaw <= 12) ? needleRaw : (isKnittingPattern ? 5.5 : 4.5);
             const isDrops271 = /271-?3|moon\s*diamond/i.test(combined);
 
             const baseObj = {
@@ -5487,7 +5507,7 @@
                 has_collar: collarInfo.has_collar,
                 collar_type: collarInfo.collar_type,
                 mailles_10cm: gaugeMatch ? parseFloat(gaugeMatch[1].replace(',', '.')) : (isKnittingPattern ? 16 : 20),
-                rangs_10cm: 20,
+                rangs_10cm: rowsMatch ? parseFloat(rowsMatch[1].replace(',', '.')) : 20,
                 aiguilles_mm: needleVal,
                 tour_poitrine_cm: chestMatch ? parseFloat(chestMatch[1].replace(',', '.')) : (isSewingBoard ? 98 : (isKnittingPattern ? 116 : 96)),
                 hauteur_totale_cm: heightMatch ? parseFloat(heightMatch[1].replace(',', '.')) : (isSewingBoard ? 62 : (isKnittingPattern ? 60 : 58)),
@@ -5559,10 +5579,32 @@
                         pieces_coupe: Array.isArray(parsed.pieces_coupe) && parsed.pieces_coupe.length ? parsed.pieces_coupe : model.pieces_coupe,
                         coutures: Array.isArray(parsed.coutures) && parsed.coutures.length ? parsed.coutures : model.coutures,
                         etapes: Array.isArray(parsed.etapes) && parsed.etapes.length ? parsed.etapes : model.etapes,
-                        size_specs: (parsed.size_specs && typeof parsed.size_specs === 'object')
-                            ? { ...buildDefaultSizeSpecsFromBase({ ...model, ...parsed }), ...parsed.size_specs }
-                            : buildDefaultSizeSpecsFromBase({ ...model, ...parsed })
+                        size_specs: (() => {
+                            const defaults = buildDefaultSizeSpecsFromBase({ ...model, ...parsed });
+                            const fromAi = (parsed.size_specs && typeof parsed.size_specs === 'object') ? parsed.size_specs : {};
+                            const merged = {};
+                            for (const sz of Object.keys(defaults)) {
+                                merged[sz] = { ...defaults[sz] };
+                                const aiSpec = fromAi[sz];
+                                if (aiSpec && typeof aiSpec === 'object') {
+                                    for (const k of Object.keys(defaults[sz])) {
+                                        const v = parseFloat(aiSpec[k]);
+                                        if (Number.isFinite(v) && v >= 0 && v < 1000) merged[sz][k] = v;
+                                    }
+                                }
+                            }
+                            return merged;
+                        })()
                     };
+                    const arNum = (v, fb, min, max) => { const n = parseFloat(v); return (Number.isFinite(n) && n >= min && n <= max) ? n : fb; };
+                    model.titre = String(model.titre || 'Patron Décodé').slice(0, 80);
+                    model.mailles_10cm = arNum(model.mailles_10cm, 16, 4, 60);
+                    model.rangs_10cm = arNum(model.rangs_10cm, 20, 4, 80);
+                    model.aiguilles_mm = arNum(model.aiguilles_mm, 4.5, 2, 12);
+                    model.tour_poitrine_cm = arNum(model.tour_poitrine_cm, 96, 40, 250);
+                    model.hauteur_totale_cm = arNum(model.hauteur_totale_cm, 58, 20, 150);
+                    model.longueur_manche_cm = arNum(model.longueur_manche_cm, 52, 10, 100);
+                    model.hauteur_emmanchure_cm = arNum(model.hauteur_emmanchure_cm, 21, 8, 50);
                     usedAi = true;
                 } else {
                     aiErrorReason = 'Réponse IA non structurée en JSON';
@@ -5581,6 +5623,9 @@
             if (usedAi) {
                 setArDecoderStatus(`Visuel actualisé par l’IA depuis ${srcLabel} : ${model.titre} (${collarBadge}).`, 'Synthèse IA OK', false);
                 showToast(`Schéma actualisé : ${model.titre} (${collarBadge})`);
+            } else if (arPatternMediaPart && !rawText) {
+                setArDecoderStatus(`Photo/PDF non lu : la lecture d'image ou de PDF demande une clé API Gemini (Atelier & Outils → Maître Fil). Le schéma affiché est un gabarit générique, pas votre patron. Sans clé, collez le texte du patron ci-contre.`, 'Clé Gemini requise', true);
+                showToast('Photo/PDF : clé Gemini requise, ou collez le texte du patron.');
             } else {
                 setArDecoderStatus(`Visuel actualisé depuis ${srcLabel} : ${model.titre} (${collarBadge}) — ${aiErrorReason ? 'mode local (' + aiErrorReason + ')' : 'prêt'}.`, 'Visuel mis à jour', false);
                 showToast(`Schéma actualisé : ${model.titre} (${collarBadge})`);
@@ -5879,17 +5924,12 @@
             if (svgEl) svgEl.style.transform = `scale(${scVal.toFixed(2)})`;
         }
 
-        async function setArDisplayMode(mode) {
-            arVisualViewMode = mode;
-            const video = document.getElementById('arCameraVideo');
+        function applyArModeButtons(mode) {
             const plancheBtn = document.getElementById('arModePlancheBtn');
             const flowBtn = document.getElementById('arModeFlowBtn');
             const camBtn = document.getElementById('arModeCameraBtn');
-            const hintEl = document.getElementById('arActivePieceHint');
-
             const activeCls = 'px-3 py-1.5 rounded-lg bg-charbon-900 text-white text-xs font-bold transition-colors';
             const normalCls = 'px-3 py-1.5 rounded-lg bg-lin-100 hover:bg-lin-200 text-charbon-800 text-xs font-bold transition-colors';
-
             if (plancheBtn) plancheBtn.className = mode === 'planche' ? activeCls : normalCls;
             if (flowBtn) flowBtn.className = mode === 'flow' ? activeCls : normalCls;
             if (camBtn) {
@@ -5897,8 +5937,16 @@
                     ? 'px-3 py-1.5 rounded-lg bg-red-600 text-white text-xs font-bold transition-colors'
                     : 'px-3 py-1.5 rounded-lg bg-sauge-600 hover:bg-sauge-700 text-white text-xs font-bold transition-colors';
             }
+        }
+
+        async function setArDisplayMode(mode) {
+            const video = document.getElementById('arCameraVideo');
+            const hintEl = document.getElementById('arActivePieceHint');
 
             if (mode === 'planche' || mode === 'flow') {
+                arCameraRequestSeq++;
+                arVisualViewMode = mode;
+                applyArModeButtons(mode);
                 stopArPatternCamera();
                 if (video) video.classList.add('hidden');
                 renderDecodedPatternSummaryAndSvg(arDecodedModel);
@@ -5906,19 +5954,33 @@
             }
 
             if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                arVisualViewMode = 'planche';
+                applyArModeButtons('planche');
+                renderDecodedPatternSummaryAndSvg(arDecodedModel);
                 showToast('Caméra indisponible ici : la planche 4 pièces reste affichée.');
                 return;
             }
+            stopArPatternCamera();
+            const seq = ++arCameraRequestSeq;
+            arVisualViewMode = 'camera';
+            applyArModeButtons('camera');
             try {
-                stopArPatternCamera();
+                let stream;
                 try {
-                    arPatternCameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+                    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
                 } catch (_) {
-                    arPatternCameraStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+                    if (seq !== arCameraRequestSeq) return;
+                    stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
                 }
+                if (seq !== arCameraRequestSeq || arVisualViewMode !== 'camera') {
+                    stream.getTracks().forEach(t => t.stop());
+                    return;
+                }
+                arPatternCameraStream = stream;
                 if (video) {
                     video.srcObject = arPatternCameraStream;
                     await video.play().catch(() => {});
+                    if (seq !== arCameraRequestSeq) return;
                     video.classList.remove('hidden');
                 }
                 if (hintEl) {
@@ -5927,11 +5989,16 @@
                 renderDecodedPatternSummaryAndSvg(arDecodedModel);
                 showToast('Calque AR superposé à la caméra');
             } catch (err) {
+                if (seq !== arCameraRequestSeq) return;
+                arVisualViewMode = 'planche';
+                applyArModeButtons('planche');
+                stopArPatternCamera();
+                renderDecodedPatternSummaryAndSvg(arDecodedModel);
                 showToast('Autorisez la caméra dans le navigateur pour le mode AR.');
             }
         }
 
-        function stopArPatternCamera() {
+        function stopArPatternCamera(fromButton = false) {
             if (arPatternCameraStream) {
                 arPatternCameraStream.getTracks().forEach(t => t.stop());
                 arPatternCameraStream = null;
@@ -5940,6 +6007,14 @@
             if (video) {
                 video.srcObject = null;
                 video.classList.add('hidden');
+            }
+            if (fromButton) {
+                arCameraRequestSeq++;
+                if (arVisualViewMode === 'camera') {
+                    arVisualViewMode = 'planche';
+                    applyArModeButtons('planche');
+                    renderDecodedPatternSummaryAndSvg(arDecodedModel);
+                }
             }
         }
 
