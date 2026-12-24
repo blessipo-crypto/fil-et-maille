@@ -1,5 +1,9 @@
 # Fil & Maille
 
+**Version actuelle : 1.0.1** (2026-12-24) — affichée en pied de page de l'application (« Fil & Maille v1.0.1 »).
+
+Règle de version : à chaque publication, incrémenter `APP_VERSION` dans `index.html` (source unique du badge), aligner `CACHE_VERSION` dans `sw.js` sur le même numéro (`fil-et-maille-vX.Y.Z`, pour forcer le rafraîchissement du cache PWA), et mettre à jour cette ligne.
+
 Hub francophone tricot et crochet, en un seul fichier HTML : catalogue de points et patrons, vidéos FR, Ravelry FR, Jacquard, Granny Square, traducteur d’abréviations EN ⇄ FR, calculateurs, nuancier de laines, décodeur de patron, scanner caméra, carnet/favoris, compteurs de rangs, échantillon, mensurations et assistant vocal « Maître Fil ».
 
 ## Lancer l’application

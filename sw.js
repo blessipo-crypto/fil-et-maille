@@ -4,7 +4,7 @@
    Les appels API (YouTube, Gemini, Ravelry) ne sont jamais mis en cache :
    ils contiennent les clés personnelles de l'utilisatrice ou de l'utilisateur. */
 
-const CACHE_VERSION = 'fil-et-maille-v1';
+const CACHE_VERSION = 'fil-et-maille-v1.0.1';
 const APP_SHELL = [
   './',
   './index.html',

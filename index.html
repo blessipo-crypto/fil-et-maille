@@ -1823,6 +1823,7 @@
                 <span class="font-serif font-bold text-charbon-900 text-sm">Fil &amp; Maille</span>
                 <span>•</span>
                 <span>Hub interactif Tricot, Crochet &amp; Tutoriels Francophones</span>
+                <span id="appVersionBadge" class="font-mono font-semibold text-charbon-700" title="Version de l'application"></span>
             </div>
             <div class="flex items-center gap-4">
                 <button onclick="switchMainTab('explorer')" class="hover:text-terracotta-600 transition-colors">Bibliothèque</button>
@@ -1870,6 +1871,14 @@
          * CAPTURE DU CODE SOURCE VIERGE AU CHARGEMENT (POUR EXPORT PROPRE SUR UN AUTRE ORDINATEUR)
          */
         // Version propre : aucune capture du code source n’est embarquée dans les exports.
+
+        /* Version de l'application : source unique du badge affiché en pied de page.
+           À incrémenter à chaque publication, en alignant CACHE_VERSION dans sw.js. */
+        const APP_VERSION = '1.0.1';
+        (function afficherVersion() {
+            const badge = document.getElementById('appVersionBadge');
+            if (badge) badge.textContent = '• Fil & Maille v' + APP_VERSION;
+        })();
 
         /**
          * MODE SOMBRE / CLAIR & 5 AMBIANCES LUMINEUSES DOUCES (CLAIR + SOMBRE)
