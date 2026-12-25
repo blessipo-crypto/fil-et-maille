@@ -1874,7 +1874,7 @@
 
         /* Version de l'application : source unique du badge affiché en pied de page.
            À incrémenter à chaque publication, en alignant CACHE_VERSION dans sw.js. */
-        const APP_VERSION = '1.0.1';
+        const APP_VERSION = '1.0.2';
         (function afficherVersion() {
             const badge = document.getElementById('appVersionBadge');
             if (badge) badge.textContent = '• Fil & Maille v' + APP_VERSION;
@@ -2175,6 +2175,11 @@
          * NAVIGATION PAR ONGLETS & FILTRES DU CATALOGUE
          */
         function switchMainTab(tabName) {
+            // Quitter l'onglet Création coupe le calque caméra AR :
+            // le flux ne doit jamais rester vivant en arrière-plan.
+            if (tabName !== 'creation' && typeof stopArPatternCamera === 'function') {
+                stopArPatternCamera(true);
+            }
             appState.activeTab = tabName;
             const sections = ['explorer', 'creation', 'videos', 'ravelry', 'favoris', 'atelier', 'guide'];
             sections.forEach(sec => {
