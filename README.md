@@ -1,6 +1,6 @@
 # Fil & Maille
 
-**Version actuelle : 1.1.0** (2026-12-26) — affichée en pied de page de l'application (« Fil & Maille v1.1.0 »). Interface pêche contrastée validée par Phil : accueil riche en images, cartes illustrées, boutons modernes en relief 3D doux, mode sombre pastel pêche-prune par défaut. Correctif 1.0.2 conservé : quitter l'onglet Création coupe le calque caméra AR.
+**Version actuelle : 1.1.1** (2026-12-29) — affichée en pied de page de l'application (« Fil & Maille v1.1.1 »). Interface pêche contrastée validée par Phil : accueil riche en images, cartes illustrées, boutons modernes en relief 3D doux, mode sombre pastel pêche-prune par défaut. 1.1.1 : clés YouTube, Ravelry et Gemini masquées et protégées par défaut quand elles sont enregistrées, rappelables volontairement (afficher, copier, modifier), reverrouillées au changement d’onglet, confirmation avant suppression. Correctif 1.0.2 conservé : quitter l'onglet Création coupe le calque caméra AR.
 
 Règle de version : à chaque publication, incrémenter `APP_VERSION` dans `index.html` (source unique du badge), aligner `CACHE_VERSION` dans `sw.js` sur le même numéro (`fil-et-maille-vX.Y.Z`, pour forcer le rafraîchissement du cache PWA), et mettre à jour cette ligne.
 

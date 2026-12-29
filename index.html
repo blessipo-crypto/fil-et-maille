@@ -1447,7 +1447,11 @@ html.dark header button.bg-terracotta-500,html.dark header button.install-app-bt
 
             <!-- Tiroir de configuration / diagnostic clé API YouTube -->
             <div id="ytApiKeyDrawer" class="hidden bg-white rounded-2xl p-5 border border-lin-200 editorial-shadow space-y-3">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div id="ytKeyLocked" class="hidden flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <p class="text-sm font-bold text-charbon-900"><i class="fa-solid fa-lock mr-2 text-terracotta-600"></i>Clé YouTube enregistrée et protégée</p>
+                    <button type="button" onclick="unlockKeySection('youtube')" class="px-4 py-2 rounded-xl bg-lin-100 hover:bg-lin-200 text-charbon-900 text-xs font-bold">Afficher pour modifier</button>
+                </div>
+                <div class="yt-key-controls flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
                         <h3 class="font-serif text-base font-bold text-charbon-900">Clé Google YouTube Data API v3</h3>
                         <p class="text-xs text-charbon-700">Aucune clé n’est intégrée à l’application. Collez votre propre clé Google Cloud : elle reste stockée localement dans ce navigateur et n’est jamais incluse dans les exports.</p>
@@ -1461,11 +1465,14 @@ html.dark header button.bg-terracotta-500,html.dark header button.install-app-bt
                         </button>
                     </div>
                 </div>
-                <div class="flex flex-col sm:flex-row gap-2">
-                    <input type="text" id="ytApiKeyInput" placeholder="AIzaSy..." class="flex-1 px-3.5 py-2 bg-lin-50 border border-lin-200 rounded-xl font-mono text-xs text-charbon-900">
+                <div class="yt-key-controls flex flex-col sm:flex-row gap-2">
+                    <input type="password" autocomplete="off" id="ytApiKeyInput" placeholder="AIzaSy..." class="flex-1 px-3.5 py-2 bg-lin-50 border border-lin-200 rounded-xl font-mono text-xs text-charbon-900">
+                    <button type="button" onclick="toggleKeyVisibility('ytApiKeyInput', this)" class="px-3 py-2 rounded-xl bg-lin-100 hover:bg-lin-200 text-charbon-900 text-xs font-bold" title="Afficher ou masquer la clé"><i class="fa-solid fa-eye"></i></button>
+                    <button type="button" onclick="copyKeyValue('ytApiKeyInput')" class="px-3 py-2 rounded-xl bg-lin-100 hover:bg-lin-200 text-charbon-900 text-xs font-bold" title="Copier la clé"><i class="fa-solid fa-copy"></i></button>
                     <button type="button" onclick="saveYouTubeApiKey()" class="px-4 py-2 rounded-xl bg-charbon-900 hover:bg-terracotta-600 text-white text-xs font-bold transition-colors">
                         Enregistrer &amp; Tester
                     </button>
+                    <button type="button" onclick="lockKeySection('youtube')" class="px-3 py-2 rounded-xl bg-lin-100 hover:bg-lin-200 text-charbon-900 text-xs font-bold"><i class="fa-solid fa-lock mr-1"></i>Protéger</button>
                 </div>
                 <div id="ytApiDiagnosticBox" class="hidden p-3 rounded-xl bg-lin-50 border border-lin-200 text-xs"></div>
             </div>
@@ -1522,13 +1529,20 @@ html.dark header button.bg-terracotta-500,html.dark header button.install-app-bt
 
             <!-- Tiroir identifiants Ravelry optionnels -->
             <div id="ravApiDrawer" class="hidden bg-white rounded-2xl p-5 border border-lin-200 editorial-shadow space-y-3">
-                <p class="text-xs text-charbon-700">Aucun compte Ravelry n’est intégré à l’application. Saisissez vos propres identifiants Ravelry Developer : ils restent stockés localement dans ce navigateur.</p>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                    <input type="text" id="ravUsernameInput" placeholder="Username Ravelry API" class="px-3 py-2 bg-lin-50 border border-lin-200 rounded-xl font-mono text-xs">
-                    <input type="password" id="ravPasswordInput" placeholder="Password Ravelry API" class="px-3 py-2 bg-lin-50 border border-lin-200 rounded-xl font-mono text-xs">
+                <div id="ravKeyLocked" class="hidden flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <p class="text-sm font-bold text-charbon-900"><i class="fa-solid fa-lock mr-2 text-terracotta-600"></i>Identifiants Ravelry enregistrés et protégés</p>
+                    <button type="button" onclick="unlockKeySection('ravelry')" class="px-4 py-2 rounded-xl bg-lin-100 hover:bg-lin-200 text-charbon-900 text-xs font-bold">Afficher pour modifier</button>
+                </div>
+                <p class="rav-key-controls text-xs text-charbon-700">Aucun compte Ravelry n’est intégré à l’application. Saisissez vos propres identifiants Ravelry Developer : ils restent stockés localement dans ce navigateur.</p>
+                <div class="rav-key-controls grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <input type="password" autocomplete="off" id="ravUsernameInput" placeholder="Username Ravelry API" class="px-3 py-2 bg-lin-50 border border-lin-200 rounded-xl font-mono text-xs">
+                    <input type="password" autocomplete="off" id="ravPasswordInput" placeholder="Password Ravelry API" class="px-3 py-2 bg-lin-50 border border-lin-200 rounded-xl font-mono text-xs">
                     <div class="flex gap-2">
                         <button type="button" onclick="saveRavelryCredentials()" class="flex-1 px-3 py-2 rounded-xl bg-charbon-900 text-white text-xs font-bold">Enregistrer</button>
+                        <button type="button" onclick="toggleKeyVisibility('ravUsernameInput', this); toggleKeyVisibility('ravPasswordInput')" class="px-3 py-2 rounded-xl bg-lin-100 hover:bg-lin-200 text-charbon-900 text-xs font-bold" title="Afficher ou masquer les identifiants"><i class="fa-solid fa-eye"></i></button>
+                        <button type="button" onclick="copyRavelryCredentials()" class="px-3 py-2 rounded-xl bg-lin-100 hover:bg-lin-200 text-charbon-900 text-xs font-bold" title="Copier les identifiants"><i class="fa-solid fa-copy"></i></button>
                         <button type="button" onclick="removeRavelryCredentials()" class="px-3 py-2 rounded-xl bg-lin-100 text-charbon-800 text-xs font-semibold">Réinitialiser</button>
+                        <button type="button" onclick="lockKeySection('ravelry')" class="px-3 py-2 rounded-xl bg-lin-100 hover:bg-lin-200 text-charbon-900 text-xs font-bold"><i class="fa-solid fa-lock mr-1"></i>Protéger</button>
                     </div>
                 </div>
             </div>
@@ -1667,10 +1681,17 @@ html.dark header button.bg-terracotta-500,html.dark header button.install-app-bt
 
                 <!-- Configuration clé Google AI Studio & Pack Batch -->
                 <div class="bg-lin-50 rounded-2xl p-4 border border-lin-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                    <div class="flex-1 flex flex-wrap items-center gap-2">
+                    <div id="geminiKeyLocked" class="hidden flex-1 flex flex-wrap items-center justify-between gap-2">
+                        <p class="text-sm font-bold text-charbon-900"><i class="fa-solid fa-lock mr-2 text-terracotta-600"></i>Clé Gemini enregistrée et protégée</p>
+                        <button type="button" onclick="unlockKeySection('gemini')" class="px-4 py-2 rounded-xl bg-white hover:bg-lin-100 border border-lin-200 text-charbon-900 text-xs font-bold">Afficher pour modifier</button>
+                    </div>
+                    <div id="geminiKeyControls" class="flex-1 flex flex-wrap items-center gap-2">
                         <label for="maitreFilGeminiKeyInput" class="text-xs font-bold text-charbon-800 shrink-0"><i class="fa-solid fa-key text-terracotta-600 mr-1"></i>Clé Gemini (AI Studio) :</label>
-                        <input type="password" id="maitreFilGeminiKeyInput" placeholder="AQ.... ou AIza..." class="flex-1 min-w-[160px] px-3 py-1.5 bg-white border border-lin-200 rounded-xl font-mono text-xs text-charbon-900">
+                        <input type="password" autocomplete="off" id="maitreFilGeminiKeyInput" placeholder="AQ.... ou AIza..." class="flex-1 min-w-[160px] px-3 py-1.5 bg-white border border-lin-200 rounded-xl font-mono text-xs text-charbon-900">
                         <button type="button" onclick="saveMaitreFilGeminiKey()" class="px-3 py-1.5 rounded-xl bg-charbon-900 hover:bg-terracotta-600 text-white text-xs font-bold transition-colors shrink-0">Enregistrer</button>
+                        <button type="button" onclick="toggleKeyVisibility('maitreFilGeminiKeyInput', this)" class="px-3 py-1.5 rounded-xl bg-white hover:bg-lin-100 border border-lin-200 text-charbon-900 text-xs font-bold" title="Afficher ou masquer la clé"><i class="fa-solid fa-eye"></i></button>
+                        <button type="button" onclick="copyKeyValue('maitreFilGeminiKeyInput')" class="px-3 py-1.5 rounded-xl bg-white hover:bg-lin-100 border border-lin-200 text-charbon-900 text-xs font-bold" title="Copier la clé"><i class="fa-solid fa-copy"></i></button>
+                        <button type="button" onclick="lockKeySection('gemini')" class="px-3 py-1.5 rounded-xl bg-white hover:bg-lin-100 border border-lin-200 text-charbon-900 text-xs font-bold"><i class="fa-solid fa-lock mr-1"></i>Protéger</button>
                         <button type="button" onclick="clearMaitreFilGeminiKey()" class="px-2.5 py-1.5 rounded-xl bg-red-50 hover:bg-red-600 text-red-700 hover:text-white text-xs font-bold transition-colors shrink-0" title="Supprimer la clé Gemini pour la remplacer">
                             <i class="fa-solid fa-trash-can mr-1"></i>Supprimer
                         </button>
@@ -2144,7 +2165,7 @@ html.dark header button.bg-terracotta-500,html.dark header button.install-app-bt
 
         /* Version de l'application : source unique du badge affiché en pied de page.
            À incrémenter à chaque publication, en alignant CACHE_VERSION dans sw.js. */
-        const APP_VERSION = '1.1.0';
+        const APP_VERSION = '1.1.1';
         (function afficherVersion() {
             const badge = document.getElementById('appVersionBadge');
             if (badge) badge.textContent = '• Fil & Maille v' + APP_VERSION;
@@ -2452,6 +2473,7 @@ html.dark header button.bg-terracotta-500,html.dark header button.install-app-bt
             if (tabName !== 'creation' && typeof stopArPatternCamera === 'function') {
                 stopArPatternCamera(true);
             }
+            if (typeof lockAllKeySections === 'function') lockAllKeySections();
             appState.activeTab = tabName;
             const sections = ['explorer', 'creation', 'videos', 'ravelry', 'favoris', 'atelier', 'guide'];
             sections.forEach(sec => {
@@ -2951,6 +2973,71 @@ html.dark header button.bg-terracotta-500,html.dark header button.install-app-bt
             };
         }
 
+
+        /* Protection des clés : masquées par défaut quand elles existent,
+           rappelables volontairement (afficher / copier / modifier),
+           reverrouillées au changement d'onglet et après enregistrement. */
+        const keyLockState = { youtube: true, ravelry: true, gemini: true };
+        function hasStoredKey(section) {
+            try {
+                if (section === 'youtube') return !!getActiveYouTubeApiKey();
+                if (section === 'ravelry') return !!getRavelryAuthHeader();
+                if (section === 'gemini') return !!getStoredGeminiKey();
+            } catch (e) {}
+            return false;
+        }
+        function refreshKeyLocks() {
+            const map = {
+                youtube: ['ytKeyLocked', '.yt-key-controls'],
+                ravelry: ['ravKeyLocked', '.rav-key-controls'],
+                gemini: ['geminiKeyLocked', '#geminiKeyControls']
+            };
+            Object.keys(map).forEach(section => {
+                const locked = keyLockState[section] && hasStoredKey(section);
+                const panel = document.getElementById(map[section][0]);
+                if (panel) { panel.classList.toggle('hidden', !locked); panel.classList.toggle('flex', locked); }
+                document.querySelectorAll(map[section][1]).forEach(el => el.classList.toggle('hidden', locked));
+            });
+            ['ytApiKeyInput','ravUsernameInput','ravPasswordInput','maitreFilGeminiKeyInput'].forEach(id => {
+                const input = document.getElementById(id);
+                if (input) input.type = 'password';
+            });
+        }
+        function unlockKeySection(section) {
+            keyLockState[section] = false;
+            if (section === 'ravelry') {
+                const u = document.getElementById('ravUsernameInput');
+                const pw = document.getElementById('ravPasswordInput');
+                try {
+                    if (u) u.value = localStorage.getItem('fil_et_maille_rav_user') || '';
+                    if (pw) pw.value = atob(localStorage.getItem('fil_et_maille_rav_pass') || '');
+                } catch (e) {}
+            }
+            refreshKeyLocks();
+        }
+        function lockKeySection(section) { keyLockState[section] = true; refreshKeyLocks(); }
+        function lockAllKeySections() { Object.keys(keyLockState).forEach(k => keyLockState[k] = true); refreshKeyLocks(); }
+        function toggleKeyVisibility(id, btn) {
+            const input = document.getElementById(id);
+            if (!input) return;
+            input.type = input.type === 'password' ? 'text' : 'password';
+            if (btn) btn.innerHTML = input.type === 'password' ? '<i class="fa-solid fa-eye"></i>' : '<i class="fa-solid fa-eye-slash"></i>';
+        }
+        async function copyKeyValue(id) {
+            const input = document.getElementById(id);
+            const value = (input?.value || '').trim();
+            if (!value) { showToast('Rien à copier.'); return; }
+            try { await navigator.clipboard.writeText(value); showToast('Copié — collez-le uniquement là où vous en avez besoin.'); }
+            catch (e) { input.type = 'text'; input.select(); showToast('Sélectionné : faites Ctrl+C pour copier.'); }
+        }
+        async function copyRavelryCredentials() {
+            const u = (document.getElementById('ravUsernameInput')?.value || '').trim();
+            const pw = (document.getElementById('ravPasswordInput')?.value || '').trim();
+            if (!u || !pw) { showToast('Rien à copier.'); return; }
+            try { await navigator.clipboard.writeText(u + '\n' + pw); showToast('Identifiants copiés — collez-les uniquement là où vous en avez besoin.'); }
+            catch (e) { showToast('Copie impossible ici : affichez les identifiants avec l\u2019œil puis copiez-les.'); }
+        }
+
         /**
          * INTÉGRATION YOUTUBE DATA API V3 & RECHERCHE VIDÉO FR
          */
@@ -2967,11 +3054,13 @@ html.dark header button.bg-terracotta-500,html.dark header button.install-app-bt
         }
 
         function clearYouTubeApiKey() {
+            if (!confirm('Supprimer la clé YouTube enregistrée ? Il faudra la ressaisir pour réactiver la recherche intégrée.')) return;
             localStorage.removeItem('fil_et_maille_yt_key');
             localStorage.setItem('fil_et_maille_yt_disabled', 'true');
             const input = document.getElementById('ytApiKeyInput');
             if (input) input.value = '';
             updateYouTubeApiStatusUI();
+            refreshKeyLocks();
             showToast('Clé YouTube supprimée — saisissez la vôtre ou utilisez le mode direct.');
         }
 
@@ -3004,7 +3093,7 @@ html.dark header button.bg-terracotta-500,html.dark header button.install-app-bt
             if (!dot || !txt) return;
             if (key) {
                 dot.className = 'w-2.5 h-2.5 rounded-full bg-sauge-500';
-                txt.textContent = `Mode sans clé API YouTube (${key.slice(0, 8)}...${key.slice(-4)})`;
+                txt.textContent = 'Clé API YouTube enregistrée et protégée';
             } else {
                 dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-500';
                 txt.textContent = 'Mode sans clé API (ouverture directe des recherches sur YouTube FR)';
@@ -3019,6 +3108,7 @@ html.dark header button.bg-terracotta-500,html.dark header button.install-app-bt
             localStorage.setItem('fil_et_maille_yt_key', val);
             updateYouTubeApiStatusUI();
             await testYouTubeApiKeyDirect();
+            lockKeySection('youtube');
         }
 
         function disableYouTubeApiKey() {
@@ -3271,15 +3361,17 @@ html.dark header button.bg-terracotta-500,html.dark header button.install-app-bt
             if (!u || !p) return;
             localStorage.setItem('fil_et_maille_rav_user', u);
             localStorage.setItem('fil_et_maille_rav_pass', btoa(p));
-            document.getElementById('ravPasswordInput').value = '';
             updateRavelryStatusUI();
-            showToast('Identifiants Ravelry enregistrés !');
+            lockKeySection('ravelry');
+            showToast('Identifiants Ravelry enregistrés et protégés !');
         }
 
         function removeRavelryCredentials() {
+            if (!confirm('Effacer les identifiants Ravelry enregistrés ? Il faudra les ressaisir pour réactiver la recherche intégrée.')) return;
             localStorage.removeItem('fil_et_maille_rav_user');
             localStorage.removeItem('fil_et_maille_rav_pass');
             updateRavelryStatusUI();
+            refreshKeyLocks();
             showToast('Identifiants Ravelry effacés de ce navigateur');
         }
 
@@ -4679,6 +4771,7 @@ html.dark header button.bg-terracotta-500,html.dark header button.install-app-bt
             refreshFrenchVoices();
             const gemInput = document.getElementById('maitreFilGeminiKeyInput');
             if (gemInput) gemInput.value = getStoredGeminiKey();
+            refreshKeyLocks();
 
             const searchInput = document.getElementById('globalSearchInput');
             const clearBtn = document.getElementById('clearSearchBtn');
@@ -4782,15 +4875,18 @@ html.dark header button.bg-terracotta-500,html.dark header button.install-app-bt
             localStorage.removeItem('fil_et_maille_gemini_cleared');
             localStorage.setItem('gemini_api_key', apiKey);
             localStorage.setItem('fil_et_maille_gemini_key', apiKey);
-            showToast('Nouvelle clé API Gemini enregistrée !');
+            lockKeySection('gemini');
+            showToast('Clé Gemini enregistrée et protégée !');
         }
 
         function clearMaitreFilGeminiKey() {
+            if (!confirm('Supprimer la clé Gemini enregistrée ? Maître Fil et le décodeur photo/PDF ne fonctionneront plus sans elle.')) return;
             localStorage.removeItem('gemini_api_key');
             localStorage.removeItem('fil_et_maille_gemini_key');
             localStorage.setItem('fil_et_maille_gemini_cleared', 'true');
             const input = document.getElementById('maitreFilGeminiKeyInput');
             if (input) input.value = '';
+            refreshKeyLocks();
             showToast('Clé Gemini supprimée — vous pouvez saisir votre propre clé.');
         }
 
